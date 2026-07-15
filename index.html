@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>投資シミュレーター</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+        
+        .input-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 1.4em;
+        }
+        
+        input {
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1.5em;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .button-container {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 50px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .results {
+            display: none;
+        }
+        
+        .results.show {
+            display: block;
+        }
+        
+        .chart-container {
+            margin-bottom: 40px;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+        
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 18px;
+            text-align: right;
+            font-weight: 600;
+            font-size: 1.3em;
+        }
+        
+        th:first-child {
+            text-align: center;
+        }
+        
+        td {
+            padding: 15px 18px;
+            text-align: right;
+            border-bottom: 1px solid #eee;
+            font-size: 1.3em;
+        }
+        
+        td:first-child {
+            text-align: center;
+            font-weight: 600;
+            color: #667eea;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .increase {
+            color: #28a745;
+            font-weight: 600;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .input-section {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💰 投資シミュレーター</h1>
+        
+        <div class="input-section">
+            <div class="input-group">
+                <label for="annual-investment">毎年の投資資金 (万円)</label>
+                <input type="text" id="annual-investment" value="100">
+            </div>
+            
+            <div class="input-group">
+                <label for="interest-rate">年利 (%)</label>
+                <input type="text" id="interest-rate" value="5">
+            </div>
+            
+            <div class="input-group">
+                <label for="years">シミュレーション年数</label>
+                <input type="text" id="years" value="10">
+            </div>
+        </div>
+        
+        <div class="input-group" style="max-width: 400px; margin: 0 auto 30px;">
+            <label for="chart-color">グラフの色</label>
+            <select id="chart-color" style="padding: 15px; border: 2px solid #ddd; border-radius: 8px; font-size: 1.5em; cursor: pointer;">
+                <option value="blue">青系</option>
+                <option value="green">緑系</option>
+                <option value="orange">オレンジ系</option>
+                <option value="red">赤系</option>
+                <option value="purple">紫系</option>
+            </select>
+        </div>
+        
+        <div class="button-container">
+            <button onclick="simulate()">シミュレーション実行</button>
+        </div>
+        
+        <div class="results" id="results">
+            <div class="chart-container">
+                <canvas id="chart"></canvas>
+            </div>
+            
+            <div class="table-container">
+                <table id="results-table">
+                    <thead>
+                        <tr>
+                            <th>年数</th>
+                            <th>資金</th>
+                            <th>運用益</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let chartInstance = null;
+        
+        const colorSchemes = {
+            blue: { border: '#667eea', bg: 'rgba(102, 126, 234, 0.1)' },
+            green: { border: '#10b981', bg: 'rgba(16, 185, 129, 0.1)' },
+            orange: { border: '#f97316', bg: 'rgba(249, 115, 22, 0.1)' },
+            red: { border: '#ef4444', bg: 'rgba(239, 68, 68, 0.1)' },
+            purple: { border: '#a855f7', bg: 'rgba(168, 85, 247, 0.1)' }
+        };
+        
+        // 入力フィールドのフォーマット処理
+        document.getElementById('annual-investment').addEventListener('input', function(e) {
+            formatInputField(e.target);
+        });
+        
+        document.getElementById('interest-rate').addEventListener('input', function(e) {
+            formatInputField(e.target);
+        });
+        
+        document.getElementById('years').addEventListener('input', function(e) {
+            formatInputField(e.target);
+        });
+        
+        function formatInputField(input) {
+            let value = input.value.replace(/\s/g, '');
+            if (value === '') return;
+            
+            if (!/^\d*\.?\d*$/.test(value)) {
+                input.value = input.value.slice(0, -1);
+                return;
+            }
+            
+            const parts = value.split('.');
+            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+            input.value = parts.join('.');
+        }
+        
+        function parseFormattedNumber(str) {
+            return parseFloat(str.replace(/\s/g, ''));
+        }
+        
+        function formatNumber(num) {
+            num = Math.round(num);
+            const str = num.toString();
+            
+            if (num >= 10000) {
+                const oku = Math.floor(num / 10000);
+                const man = num % 10000;
+                
+                if (oku > 0) {
+                    if (man === 0) {
+                        return `${oku.toLocaleString()}億円`;
+                    }
+                    return `${oku.toLocaleString()}億${man.toLocaleString()}万円`;
+                }
+            }
+            
+            if (num >= 1) {
+                return `${num.toLocaleString()}万円`;
+            }
+            
+            return '0円';
+        }
+        
+        function simulate() {
+            const annualInvestment = parseFormattedNumber(document.getElementById('annual-investment').value);
+            const interestRate = parseFormattedNumber(document.getElementById('interest-rate').value) / 100;
+            const years = parseInt(parseFormattedNumber(document.getElementById('years').value));
+            
+            if (isNaN(annualInvestment) || isNaN(interestRate) || isNaN(years)) {
+                alert('すべての項目を正しく入力してください');
+                return;
+            }
+            
+            const data = [];
+            let currentAmount = 0;
+            let previousTotalInvested = 0;
+            let totalInvested = 0;
+            
+            for (let year = 0; year <= years; year++) {
+                if (year === 0) {
+                    data.push({
+                        year: year,
+                        amount: 0,
+                        yearlyProfit: 0
+                    });
+                } else {
+                    const previousAmount = currentAmount;
+                    previousTotalInvested = totalInvested;
+                    totalInvested += annualInvestment;
+                    currentAmount = (currentAmount + annualInvestment) * (1 + interestRate);
+                    
+                    // その年の運用益 = (前年の資産 + 今年の投資) × 利率
+                    const yearlyProfit = (previousAmount + annualInvestment) * interestRate;
+                    
+                    data.push({
+                        year: year,
+                        amount: currentAmount,
+                        yearlyProfit: yearlyProfit
+                    });
+                }
+            }
+            
+            displayTable(data);
+            displayChart(data);
+            
+            document.getElementById('results').classList.add('show');
+        }
+        
+        function displayTable(data) {
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+            
+            data.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.year}年目</td>
+                    <td>${formatNumber(item.amount)}</td>
+                    <td class="increase">${item.yearlyProfit >= 0 ? '+' : ''}${formatNumber(item.yearlyProfit)}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        function displayChart(data) {
+            const ctx = document.getElementById('chart').getContext('2d');
+            const colorScheme = colorSchemes[document.getElementById('chart-color').value];
+            
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+            
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.map(d => `${d.year}年`),
+                    datasets: [{
+                        label: '資金 (万円)',
+                        data: data.map(d => d.amount),
+                        borderColor: colorScheme.border,
+                        backgroundColor: colorScheme.bg,
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        pointHoverRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                font: {
+                                    size: 16,
+                                    weight: '600'
+                                }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0,0,0,0.8)',
+                            padding: 12,
+                            titleFont: {
+                                size: 16
+                            },
+                            bodyFont: {
+                                size: 15
+                            },
+                            callbacks: {
+                                label: function(context) {
+                                    return `資金: ${formatNumber(context.parsed.y)}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return formatNumber(value);
+                                },
+                                font: {
+                                    size: 14
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                font: {
+                                    size: 14
+                                }
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
